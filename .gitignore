@@ -1,0 +1,30 @@
+# Angular cache - arquivos gerados automaticamente, não devem ir ao repositório
+frontend/.angular/cache/
+
+# Node modules
+frontend/node_modules/
+
+# Build output
+frontend/dist/
+
+# Environment files
+frontend/src/environments/environment.prod.ts
+
+# Go binaries
+backend/bin/
+backend/*.exe
+
+# Docker
+*.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

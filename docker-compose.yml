@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # Elasticsearch - Primary Database
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: blog-es
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+    ports:
+      - "9200:9200"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    networks:
+      - blog-network
+
+  # Logstash - Log Processing
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    container_name: blog-logstash
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline
+      - ./logstash/logs:/var/log/blog
+    environment:
+      - "LS_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "5044:5044"
+      - "9600:9600"
+    depends_on:
+      - elasticsearch
+    networks:
+      - blog-network
+
+  # Kibana - Visualization
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: blog-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - blog-network
+
+  # Go Backend API
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: blog-api
+    environment:
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - JWT_SECRET=your-secret-key
+      - PORT=8080
+      - LOGSTASH_URL=logstash:5044
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./logstash/logs:/var/log/blog
+    depends_on:
+      - elasticsearch
+      - logstash
+    networks:
+      - blog-network
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: blog-frontend
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - API_URL=http://localhost:8080
+    depends_on:
+      - api
+    networks:
+      - blog-network
+
+volumes:
+  es-data:
+    driver: local
+
+networks:
+  blog-network:
+    driver: bridge
